@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#21150f">
+<meta name="description" content="Mus, Tute, Brisca y Chinchón en La Taberna del Órdago. Juega sin cuenta.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>La Taberna del Órdago</title>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+<link rel="manifest" href="index.manifest.json">
+
+<style>
+:root{color-scheme:dark;--wood:#21150f;--gold:#e5b264;--paper:#ffe6bb;--muted:#e3c9a5}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--wood);color:var(--paper);font:16px/1.45 system-ui,-apple-system,sans-serif}
+[hidden]{display:none!important}
+#game{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden;background:#21150f}
+#canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+#lobby{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;padding:max(15px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(15px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 35%,#604129,#21150f 72%)}
+.cabinet{width:min(100%,36rem);text-align:center;padding:clamp(16px,4vw,36px);background:#2b1d16;border:1px solid #9a6e3f;border-radius:20px;box-shadow:0 12px 50px #110c08a8}
+.mark{width:62px;height:62px;object-fit:contain;display:block;margin:0 auto 7px;border-radius:13px}
+.eyebrow{font-size:.76em;letter-spacing:.16em;color:var(--gold);text-transform:uppercase;margin:0 0 6px}
+h1{font:bold clamp(1.7rem,5vw,3rem)/1.04 Georgia,serif;margin:0 0 12px}
+p{margin:.5em 0;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:17px 0 6px}
+button{appearance:none;min-height:44px;padding:.57rem .95rem;border:1px solid #a47746;border-radius:9px;color:var(--paper);background:#4a3424;font:600 1rem system-ui;cursor:pointer}
+button.primary{background:var(--gold);color:#2e1a0e;border-color:#fccb7a}
+button:focus-visible{outline:2px solid #fff1cf;outline-offset:3px}
+button:disabled{opacity:.55}
+#note{font-size:.84rem;margin-top:12px}
+#progress{width:100%;accent-color:var(--gold)}
+.fine{font-size:.8rem}
+dialog{background:#2b1d16;color:var(--paper);border:1px solid #9a6e3f;border-radius:13px;width:min(92vw,28rem);padding:17px}
+dialog::backdrop{background:#100a07b8}
+dialog h2{margin:0 0 10px}
+dialog ol{padding-left:22px;color:var(--paper)}
+@media(max-height:460px){.cabinet{padding:10px 20px}.mark{width:46px;height:46px}.controls{margin-top:10px}}
+</style>
+</head>
+<body>
+<main id="game"><canvas id="canvas" tabindex="0" aria-label="Mesa de La Taberna del Órdago">Tu navegador no admite este juego.</canvas></main>
+<div id="lobby">
+ <section class="cabinet" aria-labelledby="title">
+  <img class="mark" src="index.apple-touch-icon.png" alt="">
+  <p class="eyebrow">Tecnología Punta · Versión web 16.6</p>
+  <h1 id="title">La Taberna del Órdago</h1>
+  <p>Mus, Tute, Brisca y Chinchón. Sin cuenta.</p>
+  <div class="controls"><button id="play" class="primary">Jugar</button><button id="install">Instalar en mi móvil</button></div>
+  <progress id="progress" hidden aria-label="Descarga del juego"></progress>
+  <p id="note" role="status">En el móvil se juega mejor en horizontal.</p>
+  <noscript><p>Activa JavaScript para jugar.</p></noscript>
+ </section>
+</div>
+<dialog id="install-dialog">
+ <h2>Instalar La Taberna</h2>
+ <div id="iphone-help" hidden>
+  <ol><li>Abre este enlace en <strong>Safari</strong>.</li><li>Toca <strong>Compartir</strong> (el cuadrado con flecha).</li><li>Elige <strong>Añadir a pantalla de inicio</strong>. Si aparece <strong>Abrir como app web</strong>, déjalo activado. Pulsa <strong>Añadir</strong>.</li></ol>
+ </div>
+ <div id="generic-help" hidden><p>Abre el menú de tu navegador y elige «Instalar aplicación» o «Añadir a pantalla de inicio» si aparece. También puedes jugar aquí sin instalar nada.</p></div>
+ <form method="dialog"><button class="primary">Entendido</button></form>
+</dialog>
+<script src="motor-carga.js"></script>
+<script src="index.js"></script>
+<script>
+const config={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":16270396,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const $=id=>document.getElementById(id);
+const running=window.matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
+const iphone=/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let promptInstall=null, starting=false;
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();promptInstall=event;});
+window.addEventListener('appinstalled',()=>{$('install').hidden=true;});
+$('install').hidden=running;
+$('install').addEventListener('click',async()=>{
+ if(promptInstall){
+  const ev=promptInstall;promptInstall=null;
+  try {await ev.prompt();const choice=await ev.userChoice;if(choice.outcome==='accepted')$('install').hidden=true;return;}catch(_){}
+ }
+ $('iphone-help').hidden=!iphone;$('generic-help').hidden=iphone;
+ $('install-dialog').showModal();
+});
+if ('serviceWorker' in navigator&&location.protocol!=='file:'){
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./index.service.worker.js').catch(e=>console.info('Instalación web no disponible',e)));
+}
+$('play').addEventListener('click',async()=>{
+ if(starting)return;
+ const note=$('note'), progress=$('progress');
+ if(typeof Engine==='undefined'){note.textContent='No se ha podido cargar el motor. Recarga la página.';return;}
+ const missing=Engine.getMissingFeatures({threads:false});
+ if(missing.length){note.textContent='Este navegador no puede abrir el juego 3D. Prueba Safari actualizado o un navegador con WebGL 2.';console.warn(missing);return;}
+ starting=true;$('play').disabled=true;progress.hidden=false;note.textContent='Preparando la mesa…';
+ try{
+  const engine=new Engine(config);
+  await engine.startGame({canvas:$('canvas'),onProgress:(current,total)=>{
+   if(total>0&&current>=0){progress.max=total;progress.value=current;note.textContent='Cargando el juego: '+Math.min(100,Math.round(current*100/total))+' %';}
+  }});
+  $('lobby').hidden=true;$('canvas').focus();
+ }catch(e){starting=false;$('play').disabled=false;progress.hidden=true;note.textContent='No se ha podido abrir la partida. Recarga el enlace o prueba otra vez con conexión.';console.error(e);}
+});
+</script>
+</body>
+</html>
+
